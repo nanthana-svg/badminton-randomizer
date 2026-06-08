@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏸 Badminton Queue Manager</title>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background:#f5f7fa;
+    padding:20px;
+}
+
+.container{
+    max-width:1000px;
+    margin:auto;
+}
+
+.card{
+    background:white;
+    border-radius:12px;
+    padding:20px;
+    margin-bottom:20px;
+    box-shadow:0 2px 8px rgba(0,0,0,.1);
+}
+
+h1{
+    text-align:center;
+}
+
+.match{
+    display:flex;
+    justify-content:space-between;
+    gap:20px;
+}
+
+.team{
+    flex:1;
+    background:#eef6ff;
+    padding:20px;
+    border-radius:10px;
+    text-align:center;
+}
+
+button{
+    padding:10px 20px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:16px;
+}
+
+.win-btn{
+    width:100%;
+    margin-top:10px;
+}
+
+.start-btn{
+    background:#4caf50;
+    color:white;
+}
+
+.queue-item{
+    padding:8px;
+    border-bottom:1px solid #ddd;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+table th,
+table td{
+    border:1px solid #ddd;
+    padding:10px;
+    text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🏸 Badminton Queue Manager</h1>
+
+<div class="card">
+    <button class="start-btn" onclick="startGame()">
+        🎲 สุ่มเริ่มต้น
+    </button>
+</div>
+
+<div class="card">
+    <h2>สนามปัจจุบัน</h2>
+
+    <div class="match">
+
+        <div class="team">
+            <h3 id="teamA">-</h3>
+            <button class="win-btn"
+                    onclick="selectWinner('A')">
+                ทีมนี้ชนะ
+            </button>
+        </div>
+
+        <div class="team">
+            <h3 id="teamB">-</h3>
+            <button class="win-btn"
+                    onclick="selectWinner('B')">
+                ทีมนี้ชนะ
+            </button>
+        </div>
+
+    </div>
+
+</div>
+
+<div class="card">
+    <h2>คิวรอ</h2>
+    <div id="queue"></div>
+</div>
+
+<div class="card">
+    <h2>สถิติ</h2>
+    <table>
+        <thead>
+        <tr>
+            <th>ทีม</th>
+            <th>ชนะ</th>
+            <th>ชนะติดกัน</th>
+        </tr>
+        </thead>
+        <tbody id="stats"></tbody>
+    </table>
+</div>
+
+</div>
+
+<script>
+
+const teams = [
+    {name:"ทีม 1", members:["ไอซ์","เบส"]},
+    {name:"ทีม 2", members:["เท็น","โมด"]},
+    {name:"ทีม 3", members:["กิ๊ฟ","โอปอ"]},
+    {name:"ทีม 4", members:["ยิว","พี่เปา"]},
+    {name:"ทีม 5", members:["ทิว","แฟนทิว"]},
+    {name:"ทีม 6", members:["โก","เจ","บีม"]}
+];
+
+teams.forEach(team=>{
+    team.wins = 0;
+    team.streak = 0;
+});
+
+let queue = [];
+let courtA = null;
+let courtB = null;
+
+function shuffle(array){
+
+    for(let i=array.length-1;i>0;i--){
+
+        const j=Math.floor(Math.random()*(i+1));
+
+        [array[i],array[j]]
+        =
+        [array[j],array[i]];
+    }
+}
+
+function startGame(){
+
+    queue = [...teams];
+
+    shuffle(queue);
+
+    courtA = queue.shift();
+    courtB = queue.shift();
+
+    render();
+}
+
+function selectWinner(side){
+
+    let winner;
+    let loser;
+
+    if(side === 'A'){
+        winner = courtA;
+        loser = courtB;
+    }else{
+        winner = courtB;
+        loser = courtA;
+    }
+
+    winner.wins++;
+    winner.streak++;
+
+    loser.streak = 0;
+
+    queue.push(loser);
+
+    if(winner.streak >= 2){
+
+        alert(
+            winner.name +
+            " ชนะ 2 เกมติด ได้พัก!"
+        );
+
+        queue.push(winner);
+
+        courtA = queue.shift();
+        courtB = queue.shift();
+    }
+    else{
+
+        const challenger = queue.shift();
+
+        if(side === 'A'){
+            courtA = winner;
+            courtB = challenger;
+        }else{
+            courtB = winner;
+            courtA = challenger;
+        }
+    }
+
+    render();
+}
+
+function render(){
+
+    document.getElementById("teamA").innerHTML =
+        courtA
+        ? `${courtA.name}<br>${courtA.members.join(", ")}`
+        : "-";
+
+    document.getElementById("teamB").innerHTML =
+        courtB
+        ? `${courtB.name}<br>${courtB.members.join(", ")}`
+        : "-";
+
+    document.getElementById("queue").innerHTML =
+        queue.map((t,index)=>`
+            <div class="queue-item">
+                ${index+1}. ${t.name}
+            </div>
+        `).join("");
+
+    document.getElementById("stats").innerHTML =
+        teams.map(t=>`
+        <tr>
+            <td>${t.name}</td>
+            <td>${t.wins}</td>
+            <td>${t.streak}</td>
+        </tr>
+        `).join("");
+}
+
+</script>
+
+</body>
+</html>
