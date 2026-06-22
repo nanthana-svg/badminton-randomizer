@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🏸 Badminton Queue Manager</title>
+    <title>Badminton Queue Manager</title>
 
     <style>
         body {
@@ -28,6 +28,28 @@
 
         h1 {
             text-align: center;
+        }
+
+        .controls {
+            display: grid;
+            gap: 12px;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 130px;
+            padding: 12px;
+            border: 1px solid #d7dce2;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 16px;
+            resize: vertical;
         }
 
         .match {
@@ -62,12 +84,28 @@
             color: white;
         }
 
+        .random-btn {
+            background: #1976d2;
+            color: white;
+        }
+
         .queue-item {
             padding: 12px;
             margin-bottom: 10px;
             border-radius: 8px;
             background: #f8f9fa;
             border: 1px solid #ddd;
+        }
+
+        .team-results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+        }
+
+        .reserve {
+            background: #fff8e1;
+            border-color: #f0d27a;
         }
 
         table {
@@ -81,6 +119,16 @@
             padding: 10px;
             text-align: center;
         }
+
+        @media (max-width: 720px) {
+            body {
+                padding: 12px;
+            }
+
+            .match {
+                flex-direction: column;
+            }
+        }
     </style>
 </head>
 
@@ -88,12 +136,24 @@
 
     <div class="container">
 
-        <h1>🏸 Badminton Queue Manager</h1>
+        <h1>Badminton Queue Manager</h1>
+
+        <div class="card controls">
+            <h2>รายชื่อผู้เล่น</h2>
+            <textarea id="playersInput"></textarea>
+            <div class="actions">
+                <button class="random-btn" onclick="randomizeTeams()">
+                    สุ่มทีมละ 2 คน
+                </button>
+                <button class="start-btn" onclick="startGame()">
+                    สุ่มเริ่มเกม
+                </button>
+            </div>
+        </div>
 
         <div class="card">
-            <button class="start-btn" onclick="startGame()">
-                🎲 สุ่มเริ่มต้น
-            </button>
+            <h2>ผลการสุ่มทีม</h2>
+            <div id="teamResults" class="team-results"></div>
         </div>
 
         <div class="card">
@@ -122,6 +182,7 @@
         <div class="card">
             <h2>คิวรอ</h2>
             <div id="queue"></div>
+            <div id="reservePlayers"></div>
         </div>
 
         <div class="card">
@@ -141,42 +202,141 @@
     </div>
 
     <script>
-
-        const teams = [
-            { name: "ทีม 1", members: ["ไอซ์", "เบส"] },
-            { name: "ทีม 2", members: ["เท็น", "โมด"] },
-            { name: "ทีม 3", members: ["กิ๊ฟ", "โอปอ"] },
-            { name: "ทีม 4", members: ["ยิว", "พี่เปา"] },
-            { name: "ทีม 5", members: ["ทิว", "แฟนทิว"] },
-            { name: "ทีม 6", members: ["โก", "เจ", "บีม"] }
+        const defaultPlayers = [
+            "ไอซ์",
+            "เบส",
+            "เท็น",
+            "โมด",
+            "กิ๊ฟ",
+            "โอปอ",
+            "ยิว",
+            "พี่เปา",
+            "ทิว",
+            "แฟนทิว",
+            "โก",
+            "เจ",
+            "บีม"
         ];
 
-        teams.forEach(team => {
-            team.wins = 0;
-            team.streak = 0;
-        });
-
+        let teams = [];
         let queue = [];
         let courtA = null;
         let courtB = null;
+        let reservePlayers = [];
+        let lastRandomSignature = "";
+        let lastFirstPlayer = "";
+
+        document.getElementById("playersInput").value = defaultPlayers.join("\n");
 
         function shuffle(array) {
-
             for (let i = array.length - 1; i > 0; i--) {
-
-                const j = Math.floor(Math.random() * (i + 1));
-
-                [array[i], array[j]]
-                    =
-                    [array[j], array[i]];
+                const j = getRandomIndex(i + 1);
+                [array[i], array[j]] = [array[j], array[i]];
             }
         }
 
-        function startGame() {
+        function getRandomIndex(max) {
+            if (window.crypto && window.crypto.getRandomValues) {
+                const randomValues = new Uint32Array(1);
+                window.crypto.getRandomValues(randomValues);
+                return randomValues[0] % max;
+            }
+
+            return Math.floor(Math.random() * max);
+        }
+
+        function getPlayers() {
+            return document.getElementById("playersInput").value
+                .split(/\n|,/)
+                .map(player => player.trim())
+                .filter(Boolean);
+        }
+
+        function createTeam(index, members) {
+            return {
+                name: `ทีม ${index}`,
+                members,
+                wins: 0,
+                streak: 0
+            };
+        }
+
+        function buildRandomTeams(players) {
+            const shuffledPlayers = [...players];
+            const randomizedTeams = [];
+            const randomizedReservePlayers = [];
+
+            shuffle(shuffledPlayers);
+
+            for (let i = 0; i < shuffledPlayers.length; i += 2) {
+                const members = shuffledPlayers.slice(i, i + 2);
+
+                if (members.length < 2) {
+                    randomizedReservePlayers.push(...members);
+                    continue;
+                }
+
+                randomizedTeams.push(createTeam(randomizedTeams.length + 1, members));
+            }
+
+            return {
+                teams: randomizedTeams,
+                reservePlayers: randomizedReservePlayers
+            };
+        }
+
+        function getRandomSignature(randomizedTeams, randomizedReservePlayers) {
+            const teamSignature = randomizedTeams
+                .map(team => [...team.members].sort().join("+"))
+                .sort()
+                .join("|");
+            const reserveSignature = [...randomizedReservePlayers].sort().join("+");
+
+            return `${teamSignature}::${reserveSignature}`;
+        }
+
+        function randomizeTeams() {
+            const players = getPlayers();
+
+            if (players.length < 4) {
+                alert("ต้องมีผู้เล่นอย่างน้อย 4 คนเพื่อสุ่มลงสนาม");
+                return;
+            }
+
+            let result = buildRandomTeams(players);
+            let signature = getRandomSignature(result.teams, result.reservePlayers);
+            let firstPlayer = result.teams[0].members[0];
+            let attempts = 0;
+
+            while (
+                (signature === lastRandomSignature || firstPlayer === lastFirstPlayer) &&
+                attempts < 30
+            ) {
+                result = buildRandomTeams(players);
+                signature = getRandomSignature(result.teams, result.reservePlayers);
+                firstPlayer = result.teams[0].members[0];
+                attempts++;
+            }
+
+            teams = result.teams;
+            reservePlayers = result.reservePlayers;
+            lastRandomSignature = signature;
+            lastFirstPlayer = firstPlayer;
+
+            startGame(false);
+        }
+
+        function startGame(shouldShuffleTeams = true) {
+            if (teams.length < 2) {
+                randomizeTeams();
+                return;
+            }
 
             queue = [...teams];
 
-            shuffle(queue);
+            if (shouldShuffleTeams) {
+                shuffle(queue);
+            }
 
             courtA = queue.shift();
             courtB = queue.shift();
@@ -185,6 +345,10 @@
         }
 
         function selectWinner(side) {
+            if (!courtA || !courtB) {
+                alert("กรุณาสุ่มเริ่มเกมก่อน");
+                return;
+            }
 
             let winner;
             let loser;
@@ -201,24 +365,23 @@
             winner.streak++;
 
             loser.streak = 0;
-
             queue.push(loser);
 
             if (winner.streak >= 2) {
+                alert(`${winner.name} ชนะ 2 เกมติด ได้พัก!`);
 
-                alert(
-                    winner.name +
-                    " ชนะ 2 เกมติด ได้พัก!"
-                );
-
+                winner.streak = 0;
                 queue.push(winner);
 
-                courtA = queue.shift();
-                courtB = queue.shift();
-            }
-            else {
-
+                courtA = queue.shift() || null;
+                courtB = queue.shift() || null;
+            } else {
                 const challenger = queue.shift();
+
+                if (!challenger) {
+                    render();
+                    return;
+                }
 
                 if (side === 'A') {
                     courtA = winner;
@@ -233,7 +396,6 @@
         }
 
         function render() {
-
             document.getElementById("teamA").innerHTML =
                 courtA
                     ? `${courtA.name}<br>${courtA.members.join(", ")}`
@@ -244,25 +406,44 @@
                     ? `${courtB.name}<br>${courtB.members.join(", ")}`
                     : "-";
 
+            document.getElementById("teamResults").innerHTML =
+                teams.map(team => `
+                    <div class="queue-item">
+                        <strong>${team.name}</strong><br>
+                        ${team.members.join(" คู่กับ ")}
+                    </div>
+                `).join("");
+
             document.getElementById("queue").innerHTML =
-                queue.map((t, index) => `
-        <div class="queue-item">
-            <strong>${index + 1}. ${t.name}</strong><br>
-            ${t.members.join(", ")}<br>
-            🏆 ชนะ ${t.wins} | 🔥 Streak ${t.streak}
-        </div>
-    `).join("");
+                queue.map((team, index) => `
+                    <div class="queue-item">
+                        <strong>${index + 1}. ${team.name}</strong><br>
+                        ${team.members.join(", ")}<br>
+                        ชนะ ${team.wins} | Streak ${team.streak}
+                    </div>
+                `).join("");
+
+            document.getElementById("reservePlayers").innerHTML =
+                reservePlayers.length
+                    ? `
+                        <div class="queue-item reserve">
+                            <strong>รอคู่</strong><br>
+                            ${reservePlayers.join(", ")}
+                        </div>
+                    `
+                    : "";
 
             document.getElementById("stats").innerHTML =
-                teams.map(t => `
-        <tr>
-            <td>${t.name}</td>
-            <td>${t.wins}</td>
-            <td>${t.streak}</td>
-        </tr>
-        `).join("");
+                teams.map(team => `
+                    <tr>
+                        <td>${team.name}<br>${team.members.join(", ")}</td>
+                        <td>${team.wins}</td>
+                        <td>${team.streak}</td>
+                    </tr>
+                `).join("");
         }
 
+        randomizeTeams();
     </script>
 
 </body>
