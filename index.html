@@ -225,6 +225,7 @@
         let reservePlayers = [];
         let lastRandomSignature = "";
         let lastFirstPlayer = "";
+        const storageKey = "badmintonQueueState";
 
         document.getElementById("playersInput").value = defaultPlayers.join("\n");
 
@@ -254,11 +255,60 @@
 
         function createTeam(index, members) {
             return {
+                id: `team-${Date.now()}-${index}-${getRandomIndex(1000000)}`,
                 name: `ทีม ${index}`,
                 members,
                 wins: 0,
                 streak: 0
             };
+        }
+
+        function getTeamById(id) {
+            return teams.find(team => team.id === id) || null;
+        }
+
+        function saveState() {
+            const state = {
+                playersInput: document.getElementById("playersInput").value,
+                teams,
+                queueIds: queue.map(team => team.id),
+                courtAId: courtA ? courtA.id : null,
+                courtBId: courtB ? courtB.id : null,
+                reservePlayers,
+                lastRandomSignature,
+                lastFirstPlayer
+            };
+
+            localStorage.setItem(storageKey, JSON.stringify(state));
+        }
+
+        function restoreState() {
+            const savedState = localStorage.getItem(storageKey);
+
+            if (!savedState) {
+                return false;
+            }
+
+            try {
+                const state = JSON.parse(savedState);
+
+                document.getElementById("playersInput").value =
+                    state.playersInput || defaultPlayers.join("\n");
+                teams = Array.isArray(state.teams) ? state.teams : [];
+                queue = Array.isArray(state.queueIds)
+                    ? state.queueIds.map(getTeamById).filter(Boolean)
+                    : [];
+                courtA = state.courtAId ? getTeamById(state.courtAId) : null;
+                courtB = state.courtBId ? getTeamById(state.courtBId) : null;
+                reservePlayers = Array.isArray(state.reservePlayers) ? state.reservePlayers : [];
+                lastRandomSignature = state.lastRandomSignature || "";
+                lastFirstPlayer = state.lastFirstPlayer || "";
+
+                return teams.length > 0;
+            } catch (error) {
+                localStorage.removeItem(storageKey);
+                return false;
+            }
         }
 
         function buildRandomTeams(players) {
@@ -441,9 +491,15 @@
                         <td>${team.streak}</td>
                     </tr>
                 `).join("");
+
+            saveState();
         }
 
-        randomizeTeams();
+        if (restoreState()) {
+            render();
+        } else {
+            randomizeTeams();
+        }
     </script>
 
 </body>
