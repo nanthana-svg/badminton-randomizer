@@ -199,6 +199,36 @@
             </table>
         </div>
 
+        <div class="card">
+            <h2>ROV Random Team</h2>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+
+                <label>ทีมละ</label>
+
+                <select id="rovTeamSize">
+                    <option value="2">2 คน</option>
+                    <option value="3">3 คน</option>
+                    <option value="4">4 คน</option>
+                    <option value="5" selected>5 คน</option>
+                </select>
+
+                <label>จำนวนทีม</label>
+
+                <input id="rovTeamCount" type="number" value="2" min="2" style="width:80px">
+
+                <button class="random-btn" onclick="randomizeROV()">
+                    🎮 สุ่มทีม ROV
+                </button>
+
+            </div>
+
+            <br>
+
+            <div id="rovResults" class="team-results"></div>
+
+        </div>
+
     </div>
 
     <script>
@@ -493,6 +523,75 @@
                 `).join("");
 
             saveState();
+        }
+
+        function randomizeROV() {
+
+            const players = getPlayers();
+
+            const teamSize =
+                parseInt(document.getElementById("rovTeamSize").value);
+
+            const teamCount =
+                parseInt(document.getElementById("rovTeamCount").value);
+
+            if (teamSize < 2 || teamSize > 5) {
+                alert("จำนวนคนต่อทีมต้องอยู่ระหว่าง 2-5");
+                return;
+            }
+
+            if (teamCount < 2) {
+                alert("ต้องมีอย่างน้อย 2 ทีม");
+                return;
+            }
+
+            const needPlayer = teamSize * teamCount;
+
+            if (players.length < needPlayer) {
+
+                alert(
+                    `ผู้เล่นไม่พอ\n` +
+                    `ต้องใช้ ${needPlayer} คน\n` +
+                    `แต่มี ${players.length} คน`
+                );
+
+                return;
+            }
+
+            const shuffled = [...players];
+
+            shuffle(shuffled);
+
+            let html = "";
+
+            for (let i = 0; i < teamCount; i++) {
+
+                const members =
+                    shuffled.slice(i * teamSize, (i + 1) * teamSize);
+
+                html += `
+            <div class="queue-item">
+                <strong>🎮 ทีม ${i + 1}</strong><br>
+                ${members.join("<br>")}
+            </div>
+        `;
+            }
+
+            const reserve =
+                shuffled.slice(teamCount * teamSize);
+
+            if (reserve.length) {
+
+                html += `
+            <div class="queue-item reserve">
+                <strong>ตัวสำรอง</strong><br>
+                ${reserve.join("<br>")}
+            </div>
+        `;
+            }
+
+            document.getElementById("rovResults").innerHTML = html;
+
         }
 
         if (restoreState()) {
