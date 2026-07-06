@@ -7,15 +7,30 @@
     <title>Badminton Queue Manager</title>
 
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
+            margin: 0;
             font-family: Arial, sans-serif;
-            background: #f5f7fa;
+            color: #16202a;
+            background: #f4f7fb;
             padding: 20px;
         }
 
         .container {
-            max-width: 1000px;
+            max-width: 1180px;
             margin: auto;
+        }
+
+        h1 {
+            margin: 0 0 18px;
+            text-align: center;
+        }
+
+        h2 {
+            margin-top: 0;
         }
 
         .card {
@@ -26,30 +41,155 @@
             box-shadow: 0 2px 8px rgba(0, 0, 0, .1);
         }
 
-        h1 {
-            text-align: center;
+        .wheel-board {
+            display: grid;
+            grid-template-columns: minmax(320px, 1fr) 340px;
+            gap: 20px;
+            align-items: start;
         }
 
-        .controls {
+        .wheel-stage {
             display: grid;
-            gap: 12px;
+            justify-items: center;
+            gap: 14px;
+        }
+
+        .wheel-shell {
+            position: relative;
+            width: min(72vw, 520px);
+            aspect-ratio: 1;
+            display: grid;
+            place-items: center;
+        }
+
+        #wheelCanvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            filter: drop-shadow(0 14px 28px rgba(0, 0, 0, .18));
+        }
+
+        .pointer {
+            position: absolute;
+            top: -4px;
+            left: 50%;
+            width: 0;
+            height: 0;
+            transform: translateX(-50%);
+            border-left: 18px solid transparent;
+            border-right: 18px solid transparent;
+            border-top: 38px solid #e53935;
+            filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .25));
+            z-index: 2;
+        }
+
+        .wheel-center {
+            position: absolute;
+            width: 96px;
+            height: 96px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            color: white;
+            font-weight: 700;
+            background: #152238;
+            border: 8px solid white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, .25);
+            z-index: 1;
+        }
+
+        .wheel-status {
+            min-height: 28px;
+            font-size: 18px;
+            font-weight: 700;
+            text-align: center;
         }
 
         .actions {
             display: flex;
             flex-wrap: wrap;
+            justify-content: center;
             gap: 10px;
+        }
+
+        button {
+            min-height: 42px;
+            padding: 10px 18px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+            opacity: .55;
+        }
+
+        .primary-btn {
+            background: #1976d2;
+            color: white;
+        }
+
+        .start-btn {
+            background: #4caf50;
+            color: white;
+        }
+
+        .secondary-btn {
+            background: #e8edf3;
+            color: #16202a;
+        }
+
+        .sound-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 42px;
+            padding: 9px 12px;
+            border: 1px solid #d7dce2;
+            border-radius: 8px;
+            background: #fff;
+            font-weight: 700;
         }
 
         textarea {
             width: 100%;
-            min-height: 130px;
+            min-height: 160px;
             padding: 12px;
             border: 1px solid #d7dce2;
             border-radius: 8px;
-            box-sizing: border-box;
             font-size: 16px;
             resize: vertical;
+        }
+
+        .side-panel {
+            display: grid;
+            gap: 16px;
+        }
+
+        .team-results,
+        .queue-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .queue-item {
+            padding: 12px;
+            border-radius: 8px;
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+        }
+
+        .current-pair {
+            background: #eef6ff;
+            border-color: #bbd7f2;
+        }
+
+        .reserve {
+            background: #fff8e1;
+            border-color: #f0d27a;
         }
 
         .match {
@@ -66,46 +206,11 @@
             text-align: center;
         }
 
-        button {
-            padding: 10px 20px;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 16px;
-        }
-
         .win-btn {
             width: 100%;
             margin-top: 10px;
-        }
-
-        .start-btn {
-            background: #4caf50;
-            color: white;
-        }
-
-        .random-btn {
-            background: #1976d2;
-            color: white;
-        }
-
-        .queue-item {
-            padding: 12px;
-            margin-bottom: 10px;
-            border-radius: 8px;
-            background: #f8f9fa;
-            border: 1px solid #ddd;
-        }
-
-        .team-results {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 10px;
-        }
-
-        .reserve {
-            background: #fff8e1;
-            border-color: #f0d27a;
+            background: #e8edf3;
+            color: #16202a;
         }
 
         table {
@@ -120,9 +225,22 @@
             text-align: center;
         }
 
-        @media (max-width: 720px) {
+        #confettiCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        @media (max-width: 860px) {
             body {
                 padding: 12px;
+            }
+
+            .wheel-board {
+                grid-template-columns: 1fr;
             }
 
             .match {
@@ -133,34 +251,59 @@
 </head>
 
 <body>
+    <canvas id="confettiCanvas"></canvas>
 
     <div class="container">
-
         <h1>Badminton Queue Manager</h1>
 
-        <div class="card controls">
-            <h2>รายชื่อผู้เล่น</h2>
-            <textarea id="playersInput"></textarea>
-            <div class="actions">
-                <button class="random-btn" onclick="randomizeTeams()">
-                    สุ่มทีมละ 2 คน
-                </button>
-                <button class="start-btn" onclick="startGame()">
-                    สุ่มเริ่มเกม
-                </button>
-            </div>
-        </div>
+        <div class="card wheel-board">
+            <div class="wheel-stage">
+                <h2>วงล้อสุ่มทีม</h2>
 
-        <div class="card">
-            <h2>ผลการสุ่มทีม</h2>
-            <div id="teamResults" class="team-results"></div>
+                <div class="wheel-shell">
+                    <div class="pointer"></div>
+                    <canvas id="wheelCanvas" width="900" height="900"></canvas>
+                    <div class="wheel-center">SPIN</div>
+                </div>
+
+                <div id="wheelStatus" class="wheel-status">พร้อมสุ่มทีมละ 2 คน</div>
+
+                <div class="actions">
+                    <button id="spinButton" class="primary-btn" onclick="startWheelTeamBuild()">
+                        เริ่มหมุนสร้างทีม
+                    </button>
+                    <button class="start-btn" onclick="startGame()">
+                        สุ่มคิวเริ่มเกม
+                    </button>
+                    <button class="secondary-btn" onclick="resetWheel()">
+                        รีเซ็ตวงล้อ
+                    </button>
+                    <label class="sound-toggle">
+                        <input id="soundToggle" type="checkbox" checked>
+                        เสียงคลิก
+                    </label>
+                </div>
+            </div>
+
+            <div class="side-panel">
+                <div>
+                    <h2>รายชื่อผู้เล่น</h2>
+                    <textarea id="playersInput"></textarea>
+                </div>
+
+                <div>
+                    <h2>ทีมที่สร้างได้</h2>
+                    <div id="teamResults" class="team-results"></div>
+                    <div id="currentPair"></div>
+                    <div id="reservePlayers"></div>
+                </div>
+            </div>
         </div>
 
         <div class="card">
             <h2>สนามปัจจุบัน</h2>
 
             <div class="match">
-
                 <div class="team">
                     <h3 id="teamA">-</h3>
                     <button class="win-btn" onclick="selectWinner('A')">
@@ -174,15 +317,12 @@
                         ทีมนี้ชนะ
                     </button>
                 </div>
-
             </div>
-
         </div>
 
         <div class="card">
             <h2>คิวรอ</h2>
-            <div id="queue"></div>
-            <div id="reservePlayers"></div>
+            <div id="queue" class="queue-list"></div>
         </div>
 
         <div class="card">
@@ -202,8 +342,7 @@
         <div class="card">
             <h2>ROV Random Team</h2>
 
-            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-
+            <div class="actions">
                 <label>ทีมละ</label>
 
                 <select id="rovTeamSize">
@@ -217,18 +356,15 @@
 
                 <input id="rovTeamCount" type="number" value="2" min="2" style="width:80px">
 
-                <button class="random-btn" onclick="randomizeROV()">
-                    🎮 สุ่มทีม ROV
+                <button class="primary-btn" onclick="randomizeROV()">
+                    สุ่มทีม ROV
                 </button>
-
             </div>
 
             <br>
 
             <div id="rovResults" class="team-results"></div>
-
         </div>
-
     </div>
 
     <script>
@@ -248,22 +384,37 @@
             "บีม"
         ];
 
+        const storageKey = "badmintonQueueState";
+        const wheelCanvas = document.getElementById("wheelCanvas");
+        const wheelContext = wheelCanvas.getContext("2d");
+        const confettiCanvas = document.getElementById("confettiCanvas");
+        const confettiContext = confettiCanvas.getContext("2d");
+        const colors = ["#1976d2", "#43a047", "#f9a825", "#e53935", "#6d4c41", "#00897b", "#8e24aa", "#546e7a"];
+
         let teams = [];
         let queue = [];
         let courtA = null;
         let courtB = null;
         let reservePlayers = [];
-        let lastRandomSignature = "";
-        let lastFirstPlayer = "";
-        const storageKey = "badmintonQueueState";
+        let wheelPlayers = [];
+        let currentPair = [];
+        let wheelRotation = 0;
+        let isSpinning = false;
+        let audioContext = null;
 
         document.getElementById("playersInput").value = defaultPlayers.join("\n");
-
-        function shuffle(array) {
-            for (let i = array.length - 1; i > 0; i--) {
-                const j = getRandomIndex(i + 1);
-                [array[i], array[j]] = [array[j], array[i]];
+        document.getElementById("playersInput").addEventListener("input", () => {
+            if (!isSpinning && teams.length === 0) {
+                wheelPlayers = getPlayers();
+                render();
             }
+        });
+
+        function getPlayers() {
+            return document.getElementById("playersInput").value
+                .split(/\n|,/)
+                .map(player => player.trim())
+                .filter(Boolean);
         }
 
         function getRandomIndex(max) {
@@ -276,11 +427,11 @@
             return Math.floor(Math.random() * max);
         }
 
-        function getPlayers() {
-            return document.getElementById("playersInput").value
-                .split(/\n|,/)
-                .map(player => player.trim())
-                .filter(Boolean);
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = getRandomIndex(i + 1);
+                [array[i], array[j]] = [array[j], array[i]];
+            }
         }
 
         function createTeam(index, members) {
@@ -297,6 +448,343 @@
             return teams.find(team => team.id === id) || null;
         }
 
+        function normalizeRotation(rotation) {
+            const fullCircle = Math.PI * 2;
+            return ((rotation % fullCircle) + fullCircle) % fullCircle;
+        }
+
+        function getPointerIndex(rotation, count) {
+            const segmentAngle = Math.PI * 2 / count;
+            const pointerAngle = normalizeRotation(-Math.PI / 2 - rotation);
+            return Math.floor(pointerAngle / segmentAngle) % count;
+        }
+
+        function getWheelDisplayPlayers() {
+            if (wheelPlayers.length || teams.length || currentPair.length || reservePlayers.length) {
+                return wheelPlayers;
+            }
+
+            return getPlayers();
+        }
+
+        function drawWheel() {
+            const players = getWheelDisplayPlayers();
+            const size = wheelCanvas.width;
+            const center = size / 2;
+            const radius = center - 26;
+
+            wheelContext.clearRect(0, 0, size, size);
+            wheelContext.save();
+            wheelContext.translate(center, center);
+
+            if (!players.length) {
+                wheelContext.beginPath();
+                wheelContext.arc(0, 0, radius, 0, Math.PI * 2);
+                wheelContext.fillStyle = "#dce4ee";
+                wheelContext.fill();
+                wheelContext.fillStyle = "#52616f";
+                wheelContext.font = "700 44px Arial";
+                wheelContext.textAlign = "center";
+                wheelContext.textBaseline = "middle";
+                wheelContext.fillText("ไม่มีรายชื่อ", 0, 0);
+                wheelContext.restore();
+                return;
+            }
+
+            const segmentAngle = Math.PI * 2 / players.length;
+
+            players.forEach((player, index) => {
+                const startAngle = wheelRotation + index * segmentAngle;
+                const endAngle = startAngle + segmentAngle;
+
+                wheelContext.beginPath();
+                wheelContext.moveTo(0, 0);
+                wheelContext.arc(0, 0, radius, startAngle, endAngle);
+                wheelContext.closePath();
+                wheelContext.fillStyle = colors[index % colors.length];
+                wheelContext.fill();
+                wheelContext.strokeStyle = "rgba(255,255,255,.88)";
+                wheelContext.lineWidth = 4;
+                wheelContext.stroke();
+
+                wheelContext.save();
+                wheelContext.rotate(startAngle + segmentAngle / 2);
+                wheelContext.textAlign = "right";
+                wheelContext.textBaseline = "middle";
+                wheelContext.fillStyle = "white";
+                wheelContext.font = players.length > 12 ? "700 26px Arial" : "700 34px Arial";
+                wheelContext.fillText(player, radius - 32, 0);
+                wheelContext.restore();
+            });
+
+            wheelContext.beginPath();
+            wheelContext.arc(0, 0, radius, 0, Math.PI * 2);
+            wheelContext.strokeStyle = "#ffffff";
+            wheelContext.lineWidth = 10;
+            wheelContext.stroke();
+            wheelContext.restore();
+        }
+
+        function playClick() {
+            if (!document.getElementById("soundToggle").checked) {
+                return;
+            }
+
+            audioContext = audioContext || new (window.AudioContext || window.webkitAudioContext)();
+
+            const oscillator = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+
+            oscillator.type = "square";
+            oscillator.frequency.value = 850;
+            gain.gain.setValueAtTime(0.04, audioContext.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.035);
+            oscillator.connect(gain);
+            gain.connect(audioContext.destination);
+            oscillator.start();
+            oscillator.stop(audioContext.currentTime + 0.04);
+        }
+
+        function easeOutCubic(progress) {
+            return 1 - Math.pow(1 - progress, 3);
+        }
+
+        function delay(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function spinWheel() {
+            return new Promise(resolve => {
+                const count = wheelPlayers.length;
+                const selectedIndex = getRandomIndex(count);
+                const segmentAngle = Math.PI * 2 / count;
+                const duration = 5000 + getRandomIndex(3001);
+                const extraSpins = 7 + getRandomIndex(4);
+                const currentRotation = wheelRotation;
+                const targetBaseRotation = -Math.PI / 2 - (selectedIndex + 0.5) * segmentAngle;
+                const targetRotation = currentRotation
+                    + extraSpins * Math.PI * 2
+                    + normalizeRotation(targetBaseRotation - currentRotation);
+                const startedAt = performance.now();
+                let lastPointerIndex = getPointerIndex(wheelRotation, count);
+
+                isSpinning = true;
+                document.getElementById("spinButton").disabled = true;
+
+                function animate(now) {
+                    const progress = Math.min((now - startedAt) / duration, 1);
+                    wheelRotation = currentRotation + (targetRotation - currentRotation) * easeOutCubic(progress);
+                    drawWheel();
+
+                    const pointerIndex = getPointerIndex(wheelRotation, count);
+                    if (pointerIndex !== lastPointerIndex) {
+                        playClick();
+                        lastPointerIndex = pointerIndex;
+                    }
+
+                    if (progress < 1) {
+                        requestAnimationFrame(animate);
+                        return;
+                    }
+
+                    wheelRotation = normalizeRotation(targetRotation);
+                    const selectedPlayer = wheelPlayers.splice(selectedIndex, 1)[0];
+                    drawWheel();
+                    burstConfetti(70);
+                    resolve(selectedPlayer);
+                }
+
+                requestAnimationFrame(animate);
+            });
+        }
+
+        async function startWheelTeamBuild() {
+            if (isSpinning) {
+                return;
+            }
+
+            const players = getPlayers();
+
+            if (players.length < 4) {
+                alert("ต้องมีผู้เล่นอย่างน้อย 4 คนเพื่อสุ่มลงสนาม");
+                return;
+            }
+
+            teams = [];
+            queue = [];
+            courtA = null;
+            courtB = null;
+            reservePlayers = [];
+            currentPair = [];
+            wheelPlayers = [...players];
+            wheelRotation = 0;
+            render();
+
+            while (wheelPlayers.length > 0) {
+                if (currentPair.length === 0 && wheelPlayers.length === 1) {
+                    reservePlayers = [wheelPlayers.shift()];
+                    break;
+                }
+
+                document.getElementById("wheelStatus").textContent = "กำลังหมุน...";
+                const selectedPlayer = await spinWheel();
+
+                currentPair.push(selectedPlayer);
+                document.getElementById("wheelStatus").textContent = `เลือกได้: ${selectedPlayer}`;
+
+                if (currentPair.length === 2) {
+                    teams.push(createTeam(teams.length + 1, [...currentPair]));
+                    currentPair = [];
+                }
+
+                render();
+                await delay(650);
+            }
+
+            isSpinning = false;
+            document.getElementById("spinButton").disabled = false;
+            document.getElementById("wheelStatus").textContent = "สร้างทีมครบแล้ว";
+            startGame(false);
+            burstConfetti(180);
+        }
+
+        function resetWheel() {
+            if (isSpinning) {
+                return;
+            }
+
+            teams = [];
+            queue = [];
+            courtA = null;
+            courtB = null;
+            reservePlayers = [];
+            currentPair = [];
+            wheelPlayers = getPlayers();
+            wheelRotation = 0;
+            localStorage.removeItem(storageKey);
+            document.getElementById("wheelStatus").textContent = "พร้อมสุ่มทีมละ 2 คน";
+            render();
+        }
+
+        function startGame(shouldShuffleTeams = true) {
+            if (teams.length < 2) {
+                startWheelTeamBuild();
+                return;
+            }
+
+            queue = [...teams];
+
+            if (shouldShuffleTeams) {
+                shuffle(queue);
+            }
+
+            courtA = queue.shift() || null;
+            courtB = queue.shift() || null;
+
+            render();
+        }
+
+        function selectWinner(side) {
+            if (!courtA || !courtB) {
+                alert("กรุณาสุ่มเริ่มเกมก่อน");
+                return;
+            }
+
+            const winner = side === "A" ? courtA : courtB;
+            const loser = side === "A" ? courtB : courtA;
+
+            winner.wins++;
+            winner.streak++;
+            loser.streak = 0;
+            queue.push(loser);
+
+            if (winner.streak >= 2) {
+                alert(`${winner.name} ชนะ 2 เกมติด ได้พัก!`);
+                winner.streak = 0;
+                queue.push(winner);
+                courtA = queue.shift() || null;
+                courtB = queue.shift() || null;
+            } else {
+                const challenger = queue.shift();
+
+                if (!challenger) {
+                    render();
+                    return;
+                }
+
+                if (side === "A") {
+                    courtA = winner;
+                    courtB = challenger;
+                } else {
+                    courtB = winner;
+                    courtA = challenger;
+                }
+            }
+
+            render();
+        }
+
+        function render() {
+            document.getElementById("teamA").innerHTML =
+                courtA ? `${courtA.name}<br>${courtA.members.join(", ")}` : "-";
+
+            document.getElementById("teamB").innerHTML =
+                courtB ? `${courtB.name}<br>${courtB.members.join(", ")}` : "-";
+
+            document.getElementById("teamResults").innerHTML =
+                teams.length
+                    ? teams.map(team => `
+                        <div class="queue-item">
+                            <strong>${team.name}</strong><br>
+                            ${team.members.join(" คู่กับ ")}
+                        </div>
+                    `).join("")
+                    : `<div class="queue-item">ยังไม่มีทีม</div>`;
+
+            document.getElementById("currentPair").innerHTML =
+                currentPair.length
+                    ? `
+                        <div class="queue-item current-pair">
+                            <strong>กำลังจับคู่</strong><br>
+                            ${currentPair.join(" + ")}
+                        </div>
+                    `
+                    : "";
+
+            document.getElementById("reservePlayers").innerHTML =
+                reservePlayers.length
+                    ? `
+                        <div class="queue-item reserve">
+                            <strong>รอคู่</strong><br>
+                            ${reservePlayers.join(", ")}
+                        </div>
+                    `
+                    : "";
+
+            document.getElementById("queue").innerHTML =
+                queue.length
+                    ? queue.map((team, index) => `
+                        <div class="queue-item">
+                            <strong>${index + 1}. ${team.name}</strong><br>
+                            ${team.members.join(", ")}<br>
+                            ชนะ ${team.wins} | Streak ${team.streak}
+                        </div>
+                    `).join("")
+                    : `<div class="queue-item">ยังไม่มีคิวรอ</div>`;
+
+            document.getElementById("stats").innerHTML =
+                teams.map(team => `
+                    <tr>
+                        <td>${team.name}<br>${team.members.join(", ")}</td>
+                        <td>${team.wins}</td>
+                        <td>${team.streak}</td>
+                    </tr>
+                `).join("");
+
+            drawWheel();
+            saveState();
+        }
+
         function saveState() {
             const state = {
                 playersInput: document.getElementById("playersInput").value,
@@ -305,8 +793,9 @@
                 courtAId: courtA ? courtA.id : null,
                 courtBId: courtB ? courtB.id : null,
                 reservePlayers,
-                lastRandomSignature,
-                lastFirstPlayer
+                wheelPlayers,
+                currentPair,
+                wheelRotation
             };
 
             localStorage.setItem(storageKey, JSON.stringify(state));
@@ -321,219 +810,77 @@
 
             try {
                 const state = JSON.parse(savedState);
-
-                document.getElementById("playersInput").value =
-                    state.playersInput || defaultPlayers.join("\n");
+                document.getElementById("playersInput").value = state.playersInput || defaultPlayers.join("\n");
                 teams = Array.isArray(state.teams) ? state.teams : [];
-                queue = Array.isArray(state.queueIds)
-                    ? state.queueIds.map(getTeamById).filter(Boolean)
-                    : [];
+                queue = Array.isArray(state.queueIds) ? state.queueIds.map(getTeamById).filter(Boolean) : [];
                 courtA = state.courtAId ? getTeamById(state.courtAId) : null;
                 courtB = state.courtBId ? getTeamById(state.courtBId) : null;
                 reservePlayers = Array.isArray(state.reservePlayers) ? state.reservePlayers : [];
-                lastRandomSignature = state.lastRandomSignature || "";
-                lastFirstPlayer = state.lastFirstPlayer || "";
+                wheelPlayers = Array.isArray(state.wheelPlayers) ? state.wheelPlayers : getPlayers();
+                currentPair = Array.isArray(state.currentPair) ? state.currentPair : [];
+                wheelRotation = Number.isFinite(state.wheelRotation) ? state.wheelRotation : 0;
 
-                return teams.length > 0;
+                return true;
             } catch (error) {
                 localStorage.removeItem(storageKey);
                 return false;
             }
         }
 
-        function buildRandomTeams(players) {
-            const shuffledPlayers = [...players];
-            const randomizedTeams = [];
-            const randomizedReservePlayers = [];
-
-            shuffle(shuffledPlayers);
-
-            for (let i = 0; i < shuffledPlayers.length; i += 2) {
-                const members = shuffledPlayers.slice(i, i + 2);
-
-                if (members.length < 2) {
-                    randomizedReservePlayers.push(...members);
-                    continue;
-                }
-
-                randomizedTeams.push(createTeam(randomizedTeams.length + 1, members));
-            }
-
-            return {
-                teams: randomizedTeams,
-                reservePlayers: randomizedReservePlayers
-            };
+        function resizeConfettiCanvas() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
         }
 
-        function getRandomSignature(randomizedTeams, randomizedReservePlayers) {
-            const teamSignature = randomizedTeams
-                .map(team => [...team.members].sort().join("+"))
-                .sort()
-                .join("|");
-            const reserveSignature = [...randomizedReservePlayers].sort().join("+");
+        function burstConfetti(amount) {
+            resizeConfettiCanvas();
 
-            return `${teamSignature}::${reserveSignature}`;
-        }
+            const pieces = Array.from({ length: amount }, () => ({
+                x: window.innerWidth / 2,
+                y: window.innerHeight * 0.22,
+                vx: (Math.random() - 0.5) * 10,
+                vy: Math.random() * -8 - 3,
+                gravity: Math.random() * 0.18 + 0.14,
+                size: Math.random() * 8 + 5,
+                color: colors[getRandomIndex(colors.length)],
+                rotation: Math.random() * Math.PI,
+                spin: (Math.random() - 0.5) * 0.24,
+                life: 90 + getRandomIndex(50)
+            }));
 
-        function randomizeTeams() {
-            const players = getPlayers();
+            function animate() {
+                confettiContext.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
 
-            if (players.length < 4) {
-                alert("ต้องมีผู้เล่นอย่างน้อย 4 คนเพื่อสุ่มลงสนาม");
-                return;
-            }
+                pieces.forEach(piece => {
+                    piece.x += piece.vx;
+                    piece.y += piece.vy;
+                    piece.vy += piece.gravity;
+                    piece.rotation += piece.spin;
+                    piece.life--;
 
-            let result = buildRandomTeams(players);
-            let signature = getRandomSignature(result.teams, result.reservePlayers);
-            let firstPlayer = result.teams[0].members[0];
-            let attempts = 0;
+                    confettiContext.save();
+                    confettiContext.translate(piece.x, piece.y);
+                    confettiContext.rotate(piece.rotation);
+                    confettiContext.fillStyle = piece.color;
+                    confettiContext.fillRect(-piece.size / 2, -piece.size / 2, piece.size, piece.size * 0.62);
+                    confettiContext.restore();
+                });
 
-            while (
-                (signature === lastRandomSignature || firstPlayer === lastFirstPlayer) &&
-                attempts < 30
-            ) {
-                result = buildRandomTeams(players);
-                signature = getRandomSignature(result.teams, result.reservePlayers);
-                firstPlayer = result.teams[0].members[0];
-                attempts++;
-            }
-
-            teams = result.teams;
-            reservePlayers = result.reservePlayers;
-            lastRandomSignature = signature;
-            lastFirstPlayer = firstPlayer;
-
-            startGame(false);
-        }
-
-        function startGame(shouldShuffleTeams = true) {
-            if (teams.length < 2) {
-                randomizeTeams();
-                return;
-            }
-
-            queue = [...teams];
-
-            if (shouldShuffleTeams) {
-                shuffle(queue);
-            }
-
-            courtA = queue.shift();
-            courtB = queue.shift();
-
-            render();
-        }
-
-        function selectWinner(side) {
-            if (!courtA || !courtB) {
-                alert("กรุณาสุ่มเริ่มเกมก่อน");
-                return;
-            }
-
-            let winner;
-            let loser;
-
-            if (side === 'A') {
-                winner = courtA;
-                loser = courtB;
-            } else {
-                winner = courtB;
-                loser = courtA;
-            }
-
-            winner.wins++;
-            winner.streak++;
-
-            loser.streak = 0;
-            queue.push(loser);
-
-            if (winner.streak >= 2) {
-                alert(`${winner.name} ชนะ 2 เกมติด ได้พัก!`);
-
-                winner.streak = 0;
-                queue.push(winner);
-
-                courtA = queue.shift() || null;
-                courtB = queue.shift() || null;
-            } else {
-                const challenger = queue.shift();
-
-                if (!challenger) {
-                    render();
+                if (pieces.some(piece => piece.life > 0 && piece.y < window.innerHeight + 40)) {
+                    requestAnimationFrame(animate);
                     return;
                 }
 
-                if (side === 'A') {
-                    courtA = winner;
-                    courtB = challenger;
-                } else {
-                    courtB = winner;
-                    courtA = challenger;
-                }
+                confettiContext.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
             }
 
-            render();
-        }
-
-        function render() {
-            document.getElementById("teamA").innerHTML =
-                courtA
-                    ? `${courtA.name}<br>${courtA.members.join(", ")}`
-                    : "-";
-
-            document.getElementById("teamB").innerHTML =
-                courtB
-                    ? `${courtB.name}<br>${courtB.members.join(", ")}`
-                    : "-";
-
-            document.getElementById("teamResults").innerHTML =
-                teams.map(team => `
-                    <div class="queue-item">
-                        <strong>${team.name}</strong><br>
-                        ${team.members.join(" คู่กับ ")}
-                    </div>
-                `).join("");
-
-            document.getElementById("queue").innerHTML =
-                queue.map((team, index) => `
-                    <div class="queue-item">
-                        <strong>${index + 1}. ${team.name}</strong><br>
-                        ${team.members.join(", ")}<br>
-                        ชนะ ${team.wins} | Streak ${team.streak}
-                    </div>
-                `).join("");
-
-            document.getElementById("reservePlayers").innerHTML =
-                reservePlayers.length
-                    ? `
-                        <div class="queue-item reserve">
-                            <strong>รอคู่</strong><br>
-                            ${reservePlayers.join(", ")}
-                        </div>
-                    `
-                    : "";
-
-            document.getElementById("stats").innerHTML =
-                teams.map(team => `
-                    <tr>
-                        <td>${team.name}<br>${team.members.join(", ")}</td>
-                        <td>${team.wins}</td>
-                        <td>${team.streak}</td>
-                    </tr>
-                `).join("");
-
-            saveState();
+            animate();
         }
 
         function randomizeROV() {
-
             const players = getPlayers();
-
-            const teamSize =
-                parseInt(document.getElementById("rovTeamSize").value);
-
-            const teamCount =
-                parseInt(document.getElementById("rovTeamCount").value);
+            const teamSize = parseInt(document.getElementById("rovTeamSize").value);
+            const teamCount = parseInt(document.getElementById("rovTeamCount").value);
 
             if (teamSize < 2 || teamSize > 5) {
                 alert("จำนวนคนต่อทีมต้องอยู่ระหว่าง 2-5");
@@ -548,59 +895,49 @@
             const needPlayer = teamSize * teamCount;
 
             if (players.length < needPlayer) {
-
-                alert(
-                    `ผู้เล่นไม่พอ\n` +
-                    `ต้องใช้ ${needPlayer} คน\n` +
-                    `แต่มี ${players.length} คน`
-                );
-
+                alert(`ผู้เล่นไม่พอ\nต้องใช้ ${needPlayer} คน\nแต่มี ${players.length} คน`);
                 return;
             }
 
             const shuffled = [...players];
-
             shuffle(shuffled);
 
             let html = "";
 
             for (let i = 0; i < teamCount; i++) {
-
-                const members =
-                    shuffled.slice(i * teamSize, (i + 1) * teamSize);
+                const members = shuffled.slice(i * teamSize, (i + 1) * teamSize);
 
                 html += `
-            <div class="queue-item">
-                <strong>🎮 ทีม ${i + 1}</strong><br>
-                ${members.join("<br>")}
-            </div>
-        `;
+                    <div class="queue-item">
+                        <strong>ทีม ${i + 1}</strong><br>
+                        ${members.join("<br>")}
+                    </div>
+                `;
             }
 
-            const reserve =
-                shuffled.slice(teamCount * teamSize);
+            const reserve = shuffled.slice(teamCount * teamSize);
 
             if (reserve.length) {
-
                 html += `
-            <div class="queue-item reserve">
-                <strong>ตัวสำรอง</strong><br>
-                ${reserve.join("<br>")}
-            </div>
-        `;
+                    <div class="queue-item reserve">
+                        <strong>ตัวสำรอง</strong><br>
+                        ${reserve.join("<br>")}
+                    </div>
+                `;
             }
 
             document.getElementById("rovResults").innerHTML = html;
-
         }
 
-        if (restoreState()) {
-            render();
-        } else {
-            randomizeTeams();
+        window.addEventListener("resize", resizeConfettiCanvas);
+        resizeConfettiCanvas();
+
+        if (!restoreState()) {
+            wheelPlayers = getPlayers();
         }
+
+        render();
     </script>
-
 </body>
 
 </html>
