@@ -131,6 +131,16 @@
             color: var(--danger);
         }
 
+        .card-tag.sync-online {
+            background: rgba(5, 150, 105, 0.12);
+            color: var(--success-dark);
+        }
+
+        .card-tag.sync-offline {
+            background: rgba(220, 38, 38, 0.1);
+            color: var(--danger);
+        }
+
         .card-tag.muted {
             background: var(--surface-2);
             color: var(--muted);
@@ -725,7 +735,7 @@
             <div class="card">
                 <div class="card-header">
                     <h2>สถิติ</h2>
-                    <span class="card-tag muted">Stats</span>
+                    <span id="syncStatus" class="card-tag muted">กำลังเชื่อมต่อ...</span>
                 </div>
                 <div class="table-wrap">
                     <table>
@@ -797,8 +807,7 @@
             "พี่กิ๊ฟ": ["กิ๊ฟ"]
         };
 
-        const storageKey = "badmintonQueueState";
-        const lifetimeStatsKey = "badmintonLifetimeStats";
+        const syncIntervalMs = 3000;
         const wheelCanvas = document.getElementById("wheelCanvas");
         const wheelContext = wheelCanvas.getContext("2d");
         const confettiCanvas = document.getElementById("confettiCanvas");
@@ -817,6 +826,11 @@
         let audioContext = null;
         let lifetimeStats = {};
         let sessionWins = {};
+        let statsUpdatedAt = 0;
+        let gameUpdatedAt = 0;
+        let isApplyingRemoteState = false;
+        let saveGameTimer = null;
+        let isServerOnline = false;
 
         document.getElementById("playersInput").value = defaultPlayers.join("\n");
         document.getElementById("playersInput").addEventListener("input", () => {
@@ -826,43 +840,227 @@
             }
         });
 
-        function loadLifetimeStats() {
-            try {
-                const savedStats = localStorage.getItem(lifetimeStatsKey);
-                const parsed = savedStats ? JSON.parse(savedStats) : {};
-                lifetimeStats = {};
+        function normalizeLifetimeStats(stats) {
+            const normalized = {};
 
-                Object.entries(parsed).forEach(([key, value]) => {
-                    if (value && typeof value === "object" && Array.isArray(value.members)) {
-                        lifetimeStats[key] = value;
-                    }
-                });
+            Object.entries(stats || {}).forEach(([key, value]) => {
+                if (value && typeof value === "object" && Array.isArray(value.members)) {
+                    normalized[key] = value;
+                }
+            });
+
+            return normalized;
+        }
+
+        function updateSyncStatus(isOnline) {
+            isServerOnline = isOnline;
+            const syncStatus = document.getElementById("syncStatus");
+
+            if (!syncStatus) {
+                return;
+            }
+
+            syncStatus.textContent = isOnline ? "บันทึกบนเซิร์ฟเวอร์" : "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้";
+            syncStatus.className = `card-tag ${isOnline ? "sync-online" : "sync-offline"}`;
+        }
+
+        function applyServerStats(data) {
+            const nextUpdatedAt = Number.isFinite(data.updatedAt) ? data.updatedAt : 0;
+
+            if (nextUpdatedAt === statsUpdatedAt) {
+                return false;
+            }
+
+            statsUpdatedAt = nextUpdatedAt;
+            lifetimeStats = normalizeLifetimeStats(data.lifetimeStats);
+            sessionWins = data.sessionWins && typeof data.sessionWins === "object" ? data.sessionWins : {};
+            renderStatsTable();
+            return true;
+        }
+
+        function applyGameState(state) {
+            const nextUpdatedAt = Number.isFinite(state.updatedAt) ? state.updatedAt : 0;
+
+            if (nextUpdatedAt === gameUpdatedAt) {
+                return false;
+            }
+
+            isApplyingRemoteState = true;
+            gameUpdatedAt = nextUpdatedAt;
+
+            if (state.playersInput) {
+                document.getElementById("playersInput").value = state.playersInput;
+            }
+
+            teams = Array.isArray(state.teams) ? state.teams : [];
+            queue = Array.isArray(state.queueIds) ? state.queueIds.map(getTeamById).filter(Boolean) : [];
+            courtA = state.courtAId ? getTeamById(state.courtAId) : null;
+            courtB = state.courtBId ? getTeamById(state.courtBId) : null;
+            reservePlayers = Array.isArray(state.reservePlayers) ? state.reservePlayers : [];
+            wheelPlayers = Array.isArray(state.wheelPlayers) && state.wheelPlayers.length ? state.wheelPlayers : getPlayers();
+            currentPair = Array.isArray(state.currentPair) ? state.currentPair : [];
+            wheelRotation = Number.isFinite(state.wheelRotation) ? state.wheelRotation : 0;
+
+            if (state.wheelStatus) {
+                document.getElementById("wheelStatus").textContent = state.wheelStatus;
+            }
+
+            isApplyingRemoteState = false;
+            render();
+            return true;
+        }
+
+        async function loadStatsFromServer() {
+            try {
+                const response = await fetch("/api/stats");
+
+                if (!response.ok) {
+                    throw new Error("Failed to load stats");
+                }
+
+                applyServerStats(await response.json());
+                updateSyncStatus(true);
             } catch (error) {
-                lifetimeStats = {};
+                updateSyncStatus(false);
             }
         }
 
-        function saveLifetimeStats() {
-            localStorage.setItem(lifetimeStatsKey, JSON.stringify(lifetimeStats));
+        async function loadGameFromServer() {
+            try {
+                const response = await fetch("/api/game");
+
+                if (!response.ok) {
+                    throw new Error("Failed to load game");
+                }
+
+                const state = await response.json();
+                const hasSavedGame = Array.isArray(state.teams) && state.teams.length > 0;
+
+                if (hasSavedGame || state.courtAId || state.courtBId) {
+                    applyGameState(state);
+                    return true;
+                }
+
+                if (state.playersInput) {
+                    document.getElementById("playersInput").value = state.playersInput;
+                }
+
+                gameUpdatedAt = Number.isFinite(state.updatedAt) ? state.updatedAt : 0;
+                updateSyncStatus(true);
+                return false;
+            } catch (error) {
+                updateSyncStatus(false);
+                return false;
+            }
+        }
+
+        function buildGamePayload() {
+            return {
+                playersInput: document.getElementById("playersInput").value,
+                teams,
+                queueIds: queue.map(team => team.id),
+                courtAId: courtA ? courtA.id : null,
+                courtBId: courtB ? courtB.id : null,
+                reservePlayers,
+                wheelPlayers,
+                currentPair,
+                wheelRotation,
+                wheelStatus: document.getElementById("wheelStatus").textContent
+            };
+        }
+
+        function queueSaveGameToServer() {
+            if (isApplyingRemoteState || isSpinning) {
+                return;
+            }
+
+            clearTimeout(saveGameTimer);
+            saveGameTimer = setTimeout(saveGameToServer, 400);
+        }
+
+        async function saveGameToServer() {
+            try {
+                const response = await fetch("/api/game", {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(buildGamePayload())
+                });
+
+                if (!response.ok) {
+                    throw new Error("Failed to save game");
+                }
+
+                const state = await response.json();
+                gameUpdatedAt = Number.isFinite(state.updatedAt) ? state.updatedAt : gameUpdatedAt;
+                updateSyncStatus(true);
+            } catch (error) {
+                updateSyncStatus(false);
+            }
+        }
+
+        function startServerSync() {
+            setInterval(async () => {
+                try {
+                    const [statsResponse, gameResponse] = await Promise.all([
+                        fetch("/api/stats"),
+                        fetch("/api/game")
+                    ]);
+
+                    if (!statsResponse.ok || !gameResponse.ok) {
+                        throw new Error("Sync failed");
+                    }
+
+                    const statsData = await statsResponse.json();
+                    const gameData = await gameResponse.json();
+                    const statsChanged = applyServerStats(statsData);
+
+                    if (!isSpinning) {
+                        const gameChanged = Number.isFinite(gameData.updatedAt) && gameData.updatedAt !== gameUpdatedAt;
+
+                        if (gameChanged) {
+                            applyGameState(gameData);
+                        } else if (statsChanged) {
+                            renderStatsTable();
+                        }
+                    } else if (statsChanged) {
+                        renderStatsTable();
+                    }
+
+                    updateSyncStatus(true);
+                } catch (error) {
+                    updateSyncStatus(false);
+                }
+            }, syncIntervalMs);
         }
 
         function getTeamStatsKey(members) {
             return [...members].sort((memberA, memberB) => memberA.localeCompare(memberB, "th")).join("|");
         }
 
-        function recordTeamWin(team) {
-            const key = getTeamStatsKey(team.members);
+        async function recordTeamWin(team) {
+            try {
+                const response = await fetch("/api/stats/win", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        members: team.members
+                    })
+                });
 
-            if (!lifetimeStats[key]) {
-                lifetimeStats[key] = {
-                    members: [...team.members],
-                    total: 0
-                };
+                if (!response.ok) {
+                    throw new Error("Failed to save stats");
+                }
+
+                applyServerStats(await response.json());
+                updateSyncStatus(true);
+            } catch (error) {
+                updateSyncStatus(false);
+                alert("บันทึกสถิติไม่สำเร็จ กรุณาลองใหม่");
             }
-
-            lifetimeStats[key].total++;
-            sessionWins[key] = (sessionWins[key] || 0) + 1;
-            saveLifetimeStats();
         }
 
         function getStatsTeams() {
@@ -890,15 +1088,58 @@
             });
         }
 
-        function resetLifetimeStats() {
+        function renderStatsTable() {
+            const statsTeams = getStatsTeams();
+
+            document.getElementById("stats").innerHTML =
+                statsTeams.length
+                    ? statsTeams.map(team => `
+                        <tr>
+                            <td>${team.members.join(", ")}</td>
+                            <td><span class="stat-pill today">${sessionWins[team.key] || 0}</span></td>
+                            <td><span class="stat-pill total">${lifetimeStats[team.key]?.total || 0}</span></td>
+                        </tr>
+                    `).join("")
+                    : `<tr><td colspan="3">ยังไม่มีสถิติ</td></tr>`;
+        }
+
+        async function resetLifetimeStats() {
             if (!confirm("ล้างสถิติรวมทั้งหมด? การกระทำนี้ย้อนกลับไม่ได้")) {
                 return;
             }
 
-            lifetimeStats = {};
-            sessionWins = {};
-            localStorage.removeItem(lifetimeStatsKey);
-            render();
+            try {
+                const response = await fetch("/api/stats/reset", {
+                    method: "POST"
+                });
+
+                if (!response.ok) {
+                    throw new Error("Failed to reset stats");
+                }
+
+                applyServerStats(await response.json());
+                updateSyncStatus(true);
+            } catch (error) {
+                updateSyncStatus(false);
+                alert("ล้างสถิติไม่สำเร็จ กรุณาลองใหม่");
+            }
+        }
+
+        async function resetSessionStatsOnServer() {
+            try {
+                const response = await fetch("/api/stats/reset-session", {
+                    method: "POST"
+                });
+
+                if (!response.ok) {
+                    throw new Error("Failed to reset session stats");
+                }
+
+                applyServerStats(await response.json());
+                updateSyncStatus(true);
+            } catch (error) {
+                updateSyncStatus(false);
+            }
         }
 
         function getPlayers() {
@@ -1229,7 +1470,7 @@
             burstConfetti(120);
         }
 
-        function resetWheel() {
+        async function resetWheel() {
             if (isSpinning) {
                 return;
             }
@@ -1242,10 +1483,10 @@
             currentPair = [];
             wheelPlayers = getPlayers();
             wheelRotation = 0;
-            sessionWins = {};
-            localStorage.removeItem(storageKey);
             document.getElementById("wheelStatus").textContent = "พร้อมสุ่มทีมละ 2 คน";
+            await resetSessionStatsOnServer();
             render();
+            await saveGameToServer();
         }
 
         function startGame(shouldShuffleTeams = true) {
@@ -1276,7 +1517,7 @@
             burstConfetti(60);
         }
 
-        function selectWinner(side) {
+        async function selectWinner(side) {
             if (!courtA || !courtB) {
                 alert("กรุณาสุ่มเริ่มเกมก่อน");
                 return;
@@ -1286,7 +1527,7 @@
             const loser = side === "A" ? courtB : courtA;
 
             winner.wins++;
-            recordTeamWin(winner);
+            await recordTeamWin(winner);
             queue.push(loser);
 
             const challenger = queue.shift();
@@ -1372,63 +1613,24 @@
                     `).join("")
                     : `<div class="queue-item empty">ยังไม่มีคิวรอ</div>`;
 
-            document.getElementById("stats").innerHTML =
-                getStatsTeams().length
-                    ? getStatsTeams().map(team => `
-                        <tr>
-                            <td>${team.members.join(", ")}</td>
-                            <td><span class="stat-pill today">${sessionWins[team.key] || 0}</span></td>
-                            <td><span class="stat-pill total">${lifetimeStats[team.key]?.total || 0}</span></td>
-                        </tr>
-                    `).join("")
-                    : `<tr><td colspan="3">ยังไม่มีสถิติ</td></tr>`;
-
+            renderStatsTable();
             drawWheel();
-            saveState();
+            queueSaveGameToServer();
         }
 
-        function saveState() {
-            const state = {
-                playersInput: document.getElementById("playersInput").value,
-                teams,
-                queueIds: queue.map(team => team.id),
-                courtAId: courtA ? courtA.id : null,
-                courtBId: courtB ? courtB.id : null,
-                reservePlayers,
-                wheelPlayers,
-                currentPair,
-                wheelRotation,
-                sessionWins
-            };
+        async function initApp() {
+            window.addEventListener("resize", resizeConfettiCanvas);
+            resizeConfettiCanvas();
 
-            localStorage.setItem(storageKey, JSON.stringify(state));
-        }
+            await loadStatsFromServer();
+            const restoredGame = await loadGameFromServer();
 
-        function restoreState() {
-            const savedState = localStorage.getItem(storageKey);
-
-            if (!savedState) {
-                return false;
+            if (!restoredGame) {
+                wheelPlayers = getPlayers();
+                render();
             }
 
-            try {
-                const state = JSON.parse(savedState);
-                document.getElementById("playersInput").value = state.playersInput || defaultPlayers.join("\n");
-                teams = Array.isArray(state.teams) ? state.teams : [];
-                queue = Array.isArray(state.queueIds) ? state.queueIds.map(getTeamById).filter(Boolean) : [];
-                courtA = state.courtAId ? getTeamById(state.courtAId) : null;
-                courtB = state.courtBId ? getTeamById(state.courtBId) : null;
-                reservePlayers = Array.isArray(state.reservePlayers) ? state.reservePlayers : [];
-                wheelPlayers = Array.isArray(state.wheelPlayers) ? state.wheelPlayers : getPlayers();
-                currentPair = Array.isArray(state.currentPair) ? state.currentPair : [];
-                wheelRotation = Number.isFinite(state.wheelRotation) ? state.wheelRotation : 0;
-                sessionWins = state.sessionWins && typeof state.sessionWins === "object" ? state.sessionWins : {};
-
-                return true;
-            } catch (error) {
-                localStorage.removeItem(storageKey);
-                return false;
-            }
+            startServerSync();
         }
 
         function resizeConfettiCanvas() {
@@ -1538,15 +1740,7 @@
             document.getElementById("rovResults").innerHTML = html;
         }
 
-        window.addEventListener("resize", resizeConfettiCanvas);
-        resizeConfettiCanvas();
-        loadLifetimeStats();
-
-        if (!restoreState()) {
-            wheelPlayers = getPlayers();
-        }
-
-        render();
+        initApp();
     </script>
 </body>
 
