@@ -5,58 +5,153 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Badminton Queue Manager</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
 
     <style>
+        :root {
+            --bg: #eef2f7;
+            --surface: #ffffff;
+            --surface-2: #f8fafc;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --success: #059669;
+            --success-dark: #047857;
+            --purple: #7c3aed;
+            --purple-dark: #6d28d9;
+            --danger: #dc2626;
+            --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+            --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+            --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.12);
+            --radius: 16px;
+            --radius-sm: 10px;
+        }
+
         * {
             box-sizing: border-box;
         }
 
         body {
             margin: 0;
-            font-family: Arial, sans-serif;
-            color: #16202a;
-            background: #f4f7fb;
-            padding: 20px;
+            font-family: "Sarabun", sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at top left, rgba(37, 99, 235, 0.08), transparent 28%),
+                radial-gradient(circle at top right, rgba(5, 150, 105, 0.08), transparent 24%),
+                var(--bg);
+            padding: 24px;
+            line-height: 1.5;
         }
 
-        .container {
-            max-width: 1180px;
-            margin: auto;
+        .page {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 28px;
+            padding: 8px 0 4px;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(5, 150, 105, 0.1);
+            color: var(--success-dark);
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            margin-bottom: 12px;
         }
 
         h1 {
-            margin: 0 0 18px;
-            text-align: center;
+            margin: 0 0 8px;
+            font-size: clamp(2rem, 4vw, 2.6rem);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+        }
+
+        .hero p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 1.05rem;
         }
 
         h2 {
-            margin-top: 0;
+            margin: 0;
+            font-size: 1.2rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        h3 {
+            margin: 0 0 8px;
+            font-size: 1.35rem;
+            font-weight: 800;
         }
 
         .card {
-            background: white;
-            border-radius: 12px;
-            padding: 20px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 22px;
             margin-bottom: 20px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, .1);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .card-tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        .card-tag.live {
+            background: rgba(220, 38, 38, 0.1);
+            color: var(--danger);
+        }
+
+        .card-tag.muted {
+            background: var(--surface-2);
+            color: var(--muted);
         }
 
         .wheel-board {
             display: grid;
-            grid-template-columns: minmax(320px, 1fr) 340px;
-            gap: 20px;
+            grid-template-columns: minmax(320px, 1fr) 360px;
+            gap: 24px;
             align-items: start;
         }
 
         .wheel-stage {
             display: grid;
             justify-items: center;
-            gap: 14px;
+            gap: 16px;
         }
 
         .wheel-shell {
             position: relative;
-            width: min(72vw, 520px);
+            width: min(72vw, 500px);
             aspect-ratio: 1;
             display: grid;
             place-items: center;
@@ -66,7 +161,7 @@
             width: 100%;
             height: 100%;
             border-radius: 50%;
-            filter: drop-shadow(0 14px 28px rgba(0, 0, 0, .18));
+            filter: drop-shadow(0 18px 32px rgba(15, 23, 42, 0.18));
         }
 
         .pointer {
@@ -78,31 +173,37 @@
             transform: translateX(-50%);
             border-left: 18px solid transparent;
             border-right: 18px solid transparent;
-            border-top: 38px solid #e53935;
+            border-top: 38px solid var(--danger);
             filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .25));
             z-index: 2;
         }
 
         .wheel-center {
             position: absolute;
-            width: 96px;
-            height: 96px;
+            width: 92px;
+            height: 92px;
             border-radius: 50%;
             display: grid;
             place-items: center;
             color: white;
-            font-weight: 700;
-            background: #152238;
-            border: 8px solid white;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, .25);
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            border: 7px solid white;
+            box-shadow: var(--shadow);
             z-index: 1;
         }
 
         .wheel-status {
             min-height: 28px;
-            font-size: 18px;
+            padding: 10px 16px;
+            border-radius: 999px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            font-size: 1rem;
             font-weight: 700;
             text-align: center;
+            color: var(--text);
         }
 
         .actions {
@@ -113,13 +214,25 @@
         }
 
         button {
-            min-height: 42px;
+            min-height: 44px;
             padding: 10px 18px;
             border: none;
-            border-radius: 8px;
+            border-radius: var(--radius-sm);
             cursor: pointer;
-            font-size: 16px;
+            font-family: inherit;
+            font-size: 15px;
             font-weight: 700;
+            transition: background-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 18px rgba(15, 23, 42, 0.12);
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(0);
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
         }
 
         button:disabled {
@@ -128,45 +241,97 @@
         }
 
         .primary-btn {
-            background: #1976d2;
+            background: linear-gradient(180deg, #3b82f6, var(--primary));
             color: white;
+        }
+
+        .primary-btn:hover:not(:disabled) {
+            background: linear-gradient(180deg, #2563eb, var(--primary-dark));
+        }
+
+        .fixed-btn {
+            background: linear-gradient(180deg, #8b5cf6, var(--purple));
+            color: white;
+        }
+
+        .fixed-btn:hover:not(:disabled) {
+            background: linear-gradient(180deg, #7c3aed, var(--purple-dark));
         }
 
         .start-btn {
-            background: #4caf50;
+            background: linear-gradient(180deg, #10b981, var(--success));
             color: white;
         }
 
+        .start-btn:hover:not(:disabled) {
+            background: linear-gradient(180deg, #059669, var(--success-dark));
+        }
+
         .secondary-btn {
-            background: #e8edf3;
-            color: #16202a;
+            background: var(--surface-2);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .secondary-btn:hover:not(:disabled) {
+            background: #eef2f7;
         }
 
         .sound-toggle {
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            min-height: 42px;
-            padding: 9px 12px;
-            border: 1px solid #d7dce2;
-            border-radius: 8px;
-            background: #fff;
+            min-height: 44px;
+            padding: 9px 14px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            background: var(--surface);
             font-weight: 700;
+            color: var(--muted);
+        }
+
+        textarea,
+        select,
+        input[type="number"] {
+            width: 100%;
+            font-family: inherit;
+            font-size: 15px;
+            color: var(--text);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
         }
 
         textarea {
-            width: 100%;
-            min-height: 160px;
-            padding: 12px;
-            border: 1px solid #d7dce2;
-            border-radius: 8px;
-            font-size: 16px;
+            min-height: 180px;
+            padding: 14px;
             resize: vertical;
+            line-height: 1.6;
+        }
+
+        textarea:focus,
+        select:focus,
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #93c5fd;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
         }
 
         .side-panel {
             display: grid;
-            gap: 16px;
+            gap: 18px;
+        }
+
+        .panel-block {
+            padding: 16px;
+            border-radius: 14px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+        }
+
+        .panel-block h2 {
+            margin-bottom: 12px;
         }
 
         .team-results,
@@ -176,41 +341,172 @@
         }
 
         .queue-item {
-            padding: 12px;
-            border-radius: 8px;
-            background: #f8f9fa;
-            border: 1px solid #ddd;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
         }
 
-        .current-pair {
-            background: #eef6ff;
-            border-color: #bbd7f2;
+        .queue-rank {
+            flex: 0 0 34px;
+            height: 34px;
+            display: grid;
+            place-items: center;
+            border-radius: 10px;
+            background: #e2e8f0;
+            color: #334155;
+            font-weight: 800;
+            font-size: 14px;
         }
 
-        .reserve {
-            background: #fff8e1;
-            border-color: #f0d27a;
+        .queue-rank.top {
+            background: linear-gradient(180deg, #fbbf24, #f59e0b);
+            color: #78350f;
+        }
+
+        .queue-body {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .queue-meta {
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .queue-item.current-pair {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+        }
+
+        .queue-item.reserve {
+            background: #fffbeb;
+            border-color: #fde68a;
+        }
+
+        .queue-item.empty {
+            justify-content: center;
+            color: var(--muted);
+        }
+
+        .court-card {
+            background: linear-gradient(180deg, #ffffff, #f8fafc);
         }
 
         .match {
-            display: flex;
-            justify-content: space-between;
-            gap: 20px;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 18px;
+            align-items: stretch;
         }
 
         .team {
-            flex: 1;
-            background: #eef6ff;
-            padding: 20px;
-            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 180px;
+            padding: 22px 18px 18px;
+            border-radius: 14px;
             text-align: center;
+            border: 1px solid transparent;
+        }
+
+        .team-a {
+            background: linear-gradient(180deg, #eff6ff, #dbeafe);
+            border-color: #bfdbfe;
+        }
+
+        .team-b {
+            background: linear-gradient(180deg, #ecfdf5, #d1fae5);
+            border-color: #a7f3d0;
+        }
+
+        .team-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 8px 0 12px;
+        }
+
+        .team-label {
+            display: inline-block;
+            margin-bottom: 10px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.7);
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--muted);
+        }
+
+        .team-members {
+            display: block;
+            font-size: 1.15rem;
+            font-weight: 700;
+            line-height: 1.5;
+        }
+
+        .team-empty {
+            color: var(--muted);
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin: auto 0;
+        }
+
+        .vs-badge {
+            align-self: center;
+            width: 54px;
+            height: 54px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            background: var(--text);
+            color: white;
+            font-weight: 800;
+            font-size: 14px;
+            letter-spacing: 0.08em;
+            box-shadow: var(--shadow);
         }
 
         .win-btn {
             width: 100%;
-            margin-top: 10px;
-            background: #e8edf3;
-            color: #16202a;
+            margin-top: 16px;
+            background: white;
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .team-a .win-btn:hover:not(:disabled) {
+            background: #dbeafe;
+            border-color: #93c5fd;
+        }
+
+        .team-b .win-btn:hover:not(:disabled) {
+            background: #d1fae5;
+            border-color: #6ee7b7;
+        }
+
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .bottom-grid .card {
+            margin-bottom: 0;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            border-radius: 12px;
         }
 
         table {
@@ -220,9 +516,74 @@
 
         table th,
         table td {
-            border: 1px solid #ddd;
-            padding: 10px;
+            padding: 12px 14px;
             text-align: center;
+        }
+
+        table th {
+            background: var(--surface-2);
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid var(--border);
+        }
+
+        table td {
+            border-bottom: 1px solid var(--border);
+            font-weight: 600;
+        }
+
+        table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        table tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .stat-pill {
+            display: inline-flex;
+            min-width: 36px;
+            justify-content: center;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-weight: 800;
+        }
+
+        .stat-pill.today {
+            background: #eff6ff;
+            color: var(--primary-dark);
+        }
+
+        .stat-pill.total {
+            background: #ecfdf5;
+            color: var(--success-dark);
+        }
+
+        .rov-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            border-radius: 12px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+        }
+
+        .rov-controls label {
+            color: var(--muted);
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        .rov-controls select,
+        .rov-controls input[type="number"] {
+            width: auto;
+            min-width: 88px;
+            padding: 10px 12px;
         }
 
         #confettiCanvas {
@@ -234,17 +595,30 @@
             z-index: 20;
         }
 
-        @media (max-width: 860px) {
+        @media (max-width: 900px) {
             body {
-                padding: 12px;
+                padding: 14px;
             }
 
-            .wheel-board {
+            .wheel-board,
+            .bottom-grid {
                 grid-template-columns: 1fr;
             }
 
             .match {
-                flex-direction: column;
+                grid-template-columns: 1fr;
+            }
+
+            .vs-badge {
+                margin: -4px auto;
+            }
+
+            .bottom-grid .card {
+                margin-bottom: 20px;
+            }
+
+            .bottom-grid .card:last-child {
+                margin-bottom: 0;
             }
         }
     </style>
@@ -253,12 +627,19 @@
 <body>
     <canvas id="confettiCanvas"></canvas>
 
-    <div class="container">
-        <h1>Badminton Queue Manager</h1>
+    <div class="page">
+        <header class="hero">
+            <div class="hero-badge">🏸 Monday League</div>
+            <h1>Badminton Queue Manager</h1>
+            <p>จัดคิว สุ่มทีม และเก็บสถิติรายสัปดาห์</p>
+        </header>
 
         <div class="card wheel-board">
             <div class="wheel-stage">
-                <h2>วงล้อสุ่มทีม</h2>
+                <div class="card-header" style="width: 100%; margin-bottom: 0;">
+                    <h2>วงล้อสุ่มทีม</h2>
+                    <span class="card-tag muted">Team Builder</span>
+                </div>
 
                 <div class="wheel-shell">
                     <div class="pointer"></div>
@@ -271,6 +652,9 @@
                 <div class="actions">
                     <button id="spinButton" class="primary-btn" onclick="startWheelTeamBuild()">
                         เริ่มหมุนสร้างทีม
+                    </button>
+                    <button class="fixed-btn" onclick="startFixedTeamBuild()">
+                        สร้างทีมฟิคคู่
                     </button>
                     <button class="start-btn" onclick="startGame()">
                         สุ่มคิวเริ่มเกม
@@ -286,12 +670,12 @@
             </div>
 
             <div class="side-panel">
-                <div>
+                <div class="panel-block">
                     <h2>รายชื่อผู้เล่น</h2>
-                    <textarea id="playersInput"></textarea>
+                    <textarea id="playersInput" placeholder="ใส่ชื่อผู้เล่นทีละบรรทัด"></textarea>
                 </div>
 
-                <div>
+                <div class="panel-block">
                     <h2>ทีมที่สร้างได้</h2>
                     <div id="teamResults" class="team-results"></div>
                     <div id="currentPair"></div>
@@ -300,19 +684,28 @@
             </div>
         </div>
 
-        <div class="card">
-            <h2>สนามปัจจุบัน</h2>
+        <div class="card court-card">
+            <div class="card-header">
+                <h2>สนามปัจจุบัน</h2>
+                <span class="card-tag live">Live</span>
+            </div>
 
             <div class="match">
-                <div class="team">
-                    <h3 id="teamA">-</h3>
+                <div class="team team-a">
+                    <div id="teamA" class="team-content">
+                        <span class="team-empty">-</span>
+                    </div>
                     <button class="win-btn" onclick="selectWinner('A')">
                         ทีมนี้ชนะ
                     </button>
                 </div>
 
-                <div class="team">
-                    <h3 id="teamB">-</h3>
+                <div class="vs-badge">VS</div>
+
+                <div class="team team-b">
+                    <div id="teamB" class="team-content">
+                        <span class="team-empty">-</span>
+                    </div>
                     <button class="win-btn" onclick="selectWinner('B')">
                         ทีมนี้ชนะ
                     </button>
@@ -320,31 +713,48 @@
             </div>
         </div>
 
-        <div class="card">
-            <h2>คิวรอ</h2>
-            <div id="queue" class="queue-list"></div>
+        <div class="bottom-grid">
+            <div class="card">
+                <div class="card-header">
+                    <h2>คิวรอ</h2>
+                    <span class="card-tag muted">Queue</span>
+                </div>
+                <div id="queue" class="queue-list"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2>สถิติ</h2>
+                    <span class="card-tag muted">Stats</span>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ทีม</th>
+                                <th>วันนี้</th>
+                                <th>รวมทั้งหมด</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stats"></tbody>
+                    </table>
+                </div>
+                <div class="actions" style="margin-top: 14px;">
+                    <button class="secondary-btn" onclick="resetLifetimeStats()">
+                        ล้างสถิติรวมทั้งหมด
+                    </button>
+                </div>
+            </div>
         </div>
 
         <div class="card">
-            <h2>สถิติ</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>ทีม</th>
-                        <th>ชนะ</th>
-                        <th>ชนะติดกัน</th>
-                    </tr>
-                </thead>
-                <tbody id="stats"></tbody>
-            </table>
-        </div>
+            <div class="card-header">
+                <h2>ROV Random Team</h2>
+                <span class="card-tag muted">Side Mode</span>
+            </div>
 
-        <div class="card">
-            <h2>ROV Random Team</h2>
-
-            <div class="actions">
-                <label>ทีมละ</label>
-
+            <div class="rov-controls">
+                <label for="rovTeamSize">ทีมละ</label>
                 <select id="rovTeamSize">
                     <option value="2">2 คน</option>
                     <option value="3">3 คน</option>
@@ -352,18 +762,15 @@
                     <option value="5" selected>5 คน</option>
                 </select>
 
-                <label>จำนวนทีม</label>
-
-                <input id="rovTeamCount" type="number" value="2" min="2" style="width:80px">
+                <label for="rovTeamCount">จำนวนทีม</label>
+                <input id="rovTeamCount" type="number" value="2" min="2">
 
                 <button class="primary-btn" onclick="randomizeROV()">
                     สุ่มทีม ROV
                 </button>
             </div>
 
-            <br>
-
-            <div id="rovResults" class="team-results"></div>
+            <div id="rovResults" class="team-results" style="margin-top: 16px;"></div>
         </div>
     </div>
 
@@ -373,7 +780,7 @@
             "เบส",
             "เท็น",
             "โมด",
-            "กิ๊ฟ",
+            "พี่กิ๊ฟ",
             "โอปอ",
             "ยิว",
             "พี่เปา",
@@ -384,7 +791,19 @@
             "บีม"
         ];
 
+        const fixedBadmintonPairs = [
+            ["ยิว", "พี่กิ๊ฟ"],
+            ["โอปอ", "ไอซ์"],
+            ["พี่เปา", "โมด"],
+            ["เบส", "เท็น"]
+        ];
+
+        const fixedPairAliases = {
+            "พี่กิ๊ฟ": ["กิ๊ฟ"]
+        };
+
         const storageKey = "badmintonQueueState";
+        const lifetimeStatsKey = "badmintonLifetimeStats";
         const wheelCanvas = document.getElementById("wheelCanvas");
         const wheelContext = wheelCanvas.getContext("2d");
         const confettiCanvas = document.getElementById("confettiCanvas");
@@ -401,6 +820,8 @@
         let wheelRotation = 0;
         let isSpinning = false;
         let audioContext = null;
+        let lifetimeStats = {};
+        let sessionWins = {};
 
         document.getElementById("playersInput").value = defaultPlayers.join("\n");
         document.getElementById("playersInput").addEventListener("input", () => {
@@ -409,6 +830,81 @@
                 render();
             }
         });
+
+        function loadLifetimeStats() {
+            try {
+                const savedStats = localStorage.getItem(lifetimeStatsKey);
+                const parsed = savedStats ? JSON.parse(savedStats) : {};
+                lifetimeStats = {};
+
+                Object.entries(parsed).forEach(([key, value]) => {
+                    if (value && typeof value === "object" && Array.isArray(value.members)) {
+                        lifetimeStats[key] = value;
+                    }
+                });
+            } catch (error) {
+                lifetimeStats = {};
+            }
+        }
+
+        function saveLifetimeStats() {
+            localStorage.setItem(lifetimeStatsKey, JSON.stringify(lifetimeStats));
+        }
+
+        function getTeamStatsKey(members) {
+            return [...members].sort((memberA, memberB) => memberA.localeCompare(memberB, "th")).join("|");
+        }
+
+        function recordTeamWin(team) {
+            const key = getTeamStatsKey(team.members);
+
+            if (!lifetimeStats[key]) {
+                lifetimeStats[key] = {
+                    members: [...team.members],
+                    total: 0
+                };
+            }
+
+            lifetimeStats[key].total++;
+            sessionWins[key] = (sessionWins[key] || 0) + 1;
+            saveLifetimeStats();
+        }
+
+        function getStatsTeams() {
+            const teamMap = new Map();
+
+            function registerTeam(members) {
+                const key = getTeamStatsKey(members);
+
+                if (!teamMap.has(key)) {
+                    teamMap.set(key, { key, members: [...members] });
+                }
+            }
+
+            teams.forEach(team => registerTeam(team.members));
+            Object.values(lifetimeStats).forEach(entry => registerTeam(entry.members));
+
+            return [...teamMap.values()].sort((teamA, teamB) => {
+                const totalDiff = (lifetimeStats[teamB.key]?.total || 0) - (lifetimeStats[teamA.key]?.total || 0);
+
+                if (totalDiff !== 0) {
+                    return totalDiff;
+                }
+
+                return teamA.members.join(", ").localeCompare(teamB.members.join(", "), "th");
+            });
+        }
+
+        function resetLifetimeStats() {
+            if (!confirm("ล้างสถิติรวมทั้งหมด? การกระทำนี้ย้อนกลับไม่ได้")) {
+                return;
+            }
+
+            lifetimeStats = {};
+            sessionWins = {};
+            localStorage.removeItem(lifetimeStatsKey);
+            render();
+        }
 
         function getPlayers() {
             return document.getElementById("playersInput").value
@@ -439,9 +935,48 @@
                 id: `team-${Date.now()}-${index}-${getRandomIndex(1000000)}`,
                 name: `ทีม ${index}`,
                 members,
-                wins: 0,
-                streak: 0
+                wins: 0
             };
+        }
+
+        function normalizeFixedPairName(name) {
+            return name.replace(/^พี่/, "").trim();
+        }
+
+        function findFixedPairPlayer(players, targetName, usedPlayers) {
+            const acceptedNames = [targetName, ...(fixedPairAliases[targetName] || [])];
+
+            return players.find(player => {
+                if (usedPlayers.has(player)) {
+                    return false;
+                }
+
+                return acceptedNames.some(name =>
+                    player === name || normalizeFixedPairName(player) === normalizeFixedPairName(name)
+                );
+            }) || null;
+        }
+
+        function getMatchSignature(teamA, teamB) {
+            if (!teamA || !teamB) {
+                return "";
+            }
+
+            return [teamA.id, teamB.id].sort().join("|");
+        }
+
+        function shuffleOpeningQueue(nextQueue, previousMatchSignature) {
+            const canChangeOpeningMatch = nextQueue.length > 2 && previousMatchSignature;
+            let attempts = 0;
+
+            do {
+                shuffle(nextQueue);
+                attempts++;
+            } while (
+                canChangeOpeningMatch &&
+                getMatchSignature(nextQueue[0], nextQueue[1]) === previousMatchSignature &&
+                attempts < 12
+            );
         }
 
         function getTeamById(id) {
@@ -648,6 +1183,57 @@
             burstConfetti(180);
         }
 
+        function startFixedTeamBuild() {
+            if (isSpinning) {
+                return;
+            }
+
+            const players = getPlayers();
+            const usedPlayers = new Set();
+            const missingPlayers = [];
+
+            teams = [];
+            queue = [];
+            courtA = null;
+            courtB = null;
+            reservePlayers = [];
+            currentPair = [];
+            wheelPlayers = [...players];
+            wheelRotation = 0;
+
+            fixedBadmintonPairs.forEach((pair, index) => {
+                const foundMembers = pair.map(playerName => {
+                    const matchedPlayer = findFixedPairPlayer(players, playerName, usedPlayers);
+
+                    if (matchedPlayer) {
+                        usedPlayers.add(matchedPlayer);
+                    } else {
+                        missingPlayers.push(playerName);
+                    }
+
+                    return matchedPlayer;
+                });
+
+                if (foundMembers.every(Boolean)) {
+                    teams.push(createTeam(index + 1, [...pair]));
+                }
+            });
+
+            if (missingPlayers.length) {
+                alert(`ยังไม่พบรายชื่อตามคู่ฟิค:\n${missingPlayers.join("\n")}`);
+                teams = [];
+                wheelPlayers = players;
+                render();
+                return;
+            }
+
+            reservePlayers = players.filter(player => !usedPlayers.has(player));
+            wheelPlayers = reservePlayers;
+            document.getElementById("wheelStatus").textContent = "สร้างทีมฟิคคู่ครบแล้ว";
+            startGame(true);
+            burstConfetti(120);
+        }
+
         function resetWheel() {
             if (isSpinning) {
                 return;
@@ -661,27 +1247,38 @@
             currentPair = [];
             wheelPlayers = getPlayers();
             wheelRotation = 0;
+            sessionWins = {};
             localStorage.removeItem(storageKey);
             document.getElementById("wheelStatus").textContent = "พร้อมสุ่มทีมละ 2 คน";
             render();
         }
 
         function startGame(shouldShuffleTeams = true) {
+            if (isSpinning) {
+                return;
+            }
+
             if (teams.length < 2) {
+                document.getElementById("wheelStatus").textContent = "ยังไม่มีทีม กำลังสุ่มสร้างทีม...";
                 startWheelTeamBuild();
                 return;
             }
 
+            const previousMatchSignature = getMatchSignature(courtA, courtB);
             queue = [...teams];
 
             if (shouldShuffleTeams) {
-                shuffle(queue);
+                shuffleOpeningQueue(queue, previousMatchSignature);
             }
 
             courtA = queue.shift() || null;
             courtB = queue.shift() || null;
+            document.getElementById("wheelStatus").textContent = shouldShuffleTeams
+                ? "สุ่มคิวเริ่มเกมใหม่แล้ว"
+                : "เริ่มเกมแล้ว";
 
             render();
+            burstConfetti(60);
         }
 
         function selectWinner(side) {
@@ -694,59 +1291,62 @@
             const loser = side === "A" ? courtB : courtA;
 
             winner.wins++;
-            winner.streak++;
-            loser.streak = 0;
+            recordTeamWin(winner);
             queue.push(loser);
 
-            if (winner.streak >= 2) {
-                alert(`${winner.name} ชนะ 2 เกมติด ได้พัก!`);
-                winner.streak = 0;
-                queue.push(winner);
-                courtA = queue.shift() || null;
-                courtB = queue.shift() || null;
+            const challenger = queue.shift();
+
+            if (!challenger) {
+                render();
+                return;
+            }
+
+            if (side === "A") {
+                courtA = winner;
+                courtB = challenger;
             } else {
-                const challenger = queue.shift();
-
-                if (!challenger) {
-                    render();
-                    return;
-                }
-
-                if (side === "A") {
-                    courtA = winner;
-                    courtB = challenger;
-                } else {
-                    courtB = winner;
-                    courtA = challenger;
-                }
+                courtB = winner;
+                courtA = challenger;
             }
 
             render();
         }
 
-        function render() {
-            document.getElementById("teamA").innerHTML =
-                courtA ? `${courtA.name}<br>${courtA.members.join(", ")}` : "-";
+        function renderTeamContent(team) {
+            if (!team) {
+                return `<span class="team-empty">-</span>`;
+            }
 
-            document.getElementById("teamB").innerHTML =
-                courtB ? `${courtB.name}<br>${courtB.members.join(", ")}` : "-";
+            return `
+                <span class="team-label">${team.name}</span>
+                <span class="team-members">${team.members.join(" · ")}</span>
+            `;
+        }
+
+        function render() {
+            document.getElementById("teamA").innerHTML = renderTeamContent(courtA);
+            document.getElementById("teamB").innerHTML = renderTeamContent(courtB);
 
             document.getElementById("teamResults").innerHTML =
                 teams.length
                     ? teams.map(team => `
                         <div class="queue-item">
-                            <strong>${team.name}</strong><br>
-                            ${team.members.join(" คู่กับ ")}
+                            <div class="queue-body">
+                                <strong>${team.name}</strong>
+                                <div class="queue-meta">${team.members.join(" คู่กับ ")}</div>
+                            </div>
                         </div>
                     `).join("")
-                    : `<div class="queue-item">ยังไม่มีทีม</div>`;
+                    : `<div class="queue-item empty">ยังไม่มีทีม</div>`;
 
             document.getElementById("currentPair").innerHTML =
                 currentPair.length
                     ? `
                         <div class="queue-item current-pair">
-                            <strong>กำลังจับคู่</strong><br>
-                            ${currentPair.join(" + ")}
+                            <div class="queue-body">
+                                <strong>กำลังจับคู่</strong>
+                                <div class="queue-meta">${currentPair.join(" + ")}</div>
+                            </div>
                         </div>
                     `
                     : "";
@@ -755,8 +1355,10 @@
                 reservePlayers.length
                     ? `
                         <div class="queue-item reserve">
-                            <strong>รอคู่</strong><br>
-                            ${reservePlayers.join(", ")}
+                            <div class="queue-body">
+                                <strong>รอคู่</strong>
+                                <div class="queue-meta">${reservePlayers.join(", ")}</div>
+                            </div>
                         </div>
                     `
                     : "";
@@ -765,21 +1367,26 @@
                 queue.length
                     ? queue.map((team, index) => `
                         <div class="queue-item">
-                            <strong>${index + 1}. ${team.name}</strong><br>
-                            ${team.members.join(", ")}<br>
-                            ชนะ ${team.wins} | Streak ${team.streak}
+                            <span class="queue-rank ${index === 0 ? "top" : ""}">${index + 1}</span>
+                            <div class="queue-body">
+                                <strong>${team.name}</strong>
+                                <div class="queue-meta">${team.members.join(", ")}</div>
+                                <div class="queue-meta">ชนะ ${team.wins} เกม</div>
+                            </div>
                         </div>
                     `).join("")
-                    : `<div class="queue-item">ยังไม่มีคิวรอ</div>`;
+                    : `<div class="queue-item empty">ยังไม่มีคิวรอ</div>`;
 
             document.getElementById("stats").innerHTML =
-                teams.map(team => `
-                    <tr>
-                        <td>${team.name}<br>${team.members.join(", ")}</td>
-                        <td>${team.wins}</td>
-                        <td>${team.streak}</td>
-                    </tr>
-                `).join("");
+                getStatsTeams().length
+                    ? getStatsTeams().map(team => `
+                        <tr>
+                            <td>${team.members.join(", ")}</td>
+                            <td><span class="stat-pill today">${sessionWins[team.key] || 0}</span></td>
+                            <td><span class="stat-pill total">${lifetimeStats[team.key]?.total || 0}</span></td>
+                        </tr>
+                    `).join("")
+                    : `<tr><td colspan="3">ยังไม่มีสถิติ</td></tr>`;
 
             drawWheel();
             saveState();
@@ -795,7 +1402,8 @@
                 reservePlayers,
                 wheelPlayers,
                 currentPair,
-                wheelRotation
+                wheelRotation,
+                sessionWins
             };
 
             localStorage.setItem(storageKey, JSON.stringify(state));
@@ -819,6 +1427,7 @@
                 wheelPlayers = Array.isArray(state.wheelPlayers) ? state.wheelPlayers : getPlayers();
                 currentPair = Array.isArray(state.currentPair) ? state.currentPair : [];
                 wheelRotation = Number.isFinite(state.wheelRotation) ? state.wheelRotation : 0;
+                sessionWins = state.sessionWins && typeof state.sessionWins === "object" ? state.sessionWins : {};
 
                 return true;
             } catch (error) {
@@ -909,8 +1518,11 @@
 
                 html += `
                     <div class="queue-item">
-                        <strong>ทีม ${i + 1}</strong><br>
-                        ${members.join("<br>")}
+                        <span class="queue-rank">${i + 1}</span>
+                        <div class="queue-body">
+                            <strong>ทีม ${i + 1}</strong>
+                            <div class="queue-meta">${members.join("<br>")}</div>
+                        </div>
                     </div>
                 `;
             }
@@ -920,8 +1532,10 @@
             if (reserve.length) {
                 html += `
                     <div class="queue-item reserve">
-                        <strong>ตัวสำรอง</strong><br>
-                        ${reserve.join("<br>")}
+                        <div class="queue-body">
+                            <strong>ตัวสำรอง</strong>
+                            <div class="queue-meta">${reserve.join(", ")}</div>
+                        </div>
                     </div>
                 `;
             }
@@ -931,6 +1545,7 @@
 
         window.addEventListener("resize", resizeConfettiCanvas);
         resizeConfettiCanvas();
+        loadLifetimeStats();
 
         if (!restoreState()) {
             wheelPlayers = getPlayers();
