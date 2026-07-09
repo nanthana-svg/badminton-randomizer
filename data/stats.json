@@ -1,0 +1,15 @@
+{
+  "lifetimeStats": {
+    "a|b": {
+      "members": [
+        "a",
+        "b"
+      ],
+      "total": 1
+    }
+  },
+  "sessionWins": {
+    "a|b": 1
+  },
+  "updatedAt": 1783586939352
+}
